@@ -1,0 +1,22 @@
+id = "todoist"
+version = "0.1.0"
+kinds = ["todoist.tasks"]
+hosts = ["api.todoist.com"]
+icon = "list-todo"
+protocol = "0.3.0"
+
+[execution."todoist.tasks"]
+automatic_retry = false
+requires = ["batch", "clock", "expressions", "http", "paged-reads"]
+
+[[credential_types]]
+id = "account"
+label = "Todoist"
+origin = "https://api.todoist.com"
+fields = [{ name = "token", label = "API token", secret = true }]
+auth = { kind = "bearer", token = "token" }
+
+[[credential_bindings]]
+type = "account"
+kinds = ["todoist.tasks"]
+required = true

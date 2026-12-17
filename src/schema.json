@@ -1,0 +1,12 @@
+{"pagedReads":true,"fields":[
+  {"name":"operation","label":"Operation","type":"select","default":"create","runtimeExpression":false,"options":[{"value":"create","label":"Create Task"},{"value":"get","label":"Get Task"},{"value":"list","label":"List Project Tasks"}]},
+  {"name":"baseUrl","label":"API base URL","type":"string","default":"https://api.todoist.com/api/v1","runtimeExpression":false},
+  {"name":"content","label":"Content","type":"text","default":"{{ $json.content }}","required":true,"expression":true,"showIf":{"operation":["create"]}},
+  {"name":"projectId","label":"Project ID","type":"string","expression":true,"default":"","showIf":{"operation":["create","list"]}},
+  {"name":"taskId","label":"Task ID","type":"string","default":"{{ $json.id }}","required":true,"expression":true,"showIf":{"operation":["get"]}},
+  {"name":"due","label":"Due date or time","type":"string","expression":true,"default":"","showIf":{"operation":["create"]}},
+  {"name":"commandId","label":"Command UUID (optional)","type":"string","expression":true,"default":"","showIf":{"operation":["create"]}},
+  {"name":"pageSize","label":"Page size","type":"number","default":50,"min":1,"max":50,"showIf":{"operation":["list"]}},
+  {"name":"maxPages","label":"Maximum pages","type":"number","default":1,"min":1,"max":10,"showIf":{"operation":["list"]}},
+  {"name":"cursor","label":"Starting cursor","type":"string","expression":true,"default":"","showIf":{"operation":["list"]}}
+]}
