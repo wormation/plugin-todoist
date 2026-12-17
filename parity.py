@@ -118,6 +118,15 @@ def compare(api, bundle, args):
             accounts.append((node, saved["id"]))
             deny_retry(call, node, dict(create, credential=saved["id"]))
         if args.migration:
+            blocked = call("FlowService/CreateFlow", name="Unsupported Todoist endpoint")["flow"]
+            start, = blocked["nodes"]
+            blocked.update(nodes=[start, dict(id="step", type=accounts[0][0],
+                configJson=json.dumps(dict(create, baseUrl="https://other.invalid", credential=accounts[0][1])))],
+                edges=[{"from": start["id"], "to": "step"}])
+            saved = call("FlowService/SaveFlow", flow=blocked, expectedDraftVersion=blocked["draftVersion"])["flow"]
+            preview = call("FlowService/ReviewPluginReplacement", flowId=saved["id"], nodeId="step",
+                           draftVersion=saved["draftVersion"], credentialId=accounts[1][1])
+            assert preview["blockers"] and not preview.get("review")
             for config in [create, dict(listing, cursor="a+/=", pageSize=25)]:
                 api.migration(call, accounts, config, activation)
         assert not calls
@@ -155,6 +164,9 @@ def compare(api, bundle, args):
             assert observations[0] == observations[1], mode
             print(mode, count, "requests per implementation")
         calls.clear()
+        for config, items in [(listing, [ITEM]*103), (dict(create, baseUrl="https://other.invalid"), [ITEM])]:
+            result = api.run(call, kind, dict(config, credential=accounts[1][1]), items)
+            assert result["status"] == "failed" and not calls and TOKEN not in json.dumps(result)
         def withdraw():
             call("PluginService/SetPluginActivation", **dict(activation, approvedTypes=[]))
         result = api.resume_snapshot(call, kind, dict(create, credential=accounts[1][1]), [ITEM], before_resume=withdraw)
@@ -162,6 +174,16 @@ def compare(api, bundle, args):
         call("PluginService/SetPluginActivation", **activation)
         if args.migration:
             api.check_second_version(call, bundle, activation, flow_id)
+        other = call("TeamService/CreateTenant", name="Second", slug="second")["tenantId"]
+        call("TeamService/SwitchTenant", tenantId=other)
+        assert not call("PluginService/ListPlugins").get("plugins")
+        try:
+            api.run(call, kind, dict(create, credential=accounts[1][1]), [ITEM])
+        except RuntimeError as err:
+            assert TOKEN not in str(err)
+        else:
+            raise AssertionError("foreign plugin admitted without installation")
+        assert not calls
         if args.export_smoke:
             args.export_smoke.write_text(json.dumps(draft, indent=2, ensure_ascii=False) + "\n")
         print(kind, recipe, "sha256:", hashlib.sha256(bundle.read_bytes()).hexdigest())
