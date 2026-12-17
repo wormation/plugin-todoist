@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "variables": {},
+  "flows": [
+    {
+      "key": "59ee5507-0c09-4425-aed2-218a90b744ab",
+      "name": "Todoist · list project tasks",
+      "credentials": [
+        {
+          "type": "plugin:345a2875185d81edd87031e50a520df67747f30e88f06dddc947daa12a8608ec",
+          "name": "Todoist smoke account"
+        }
+      ],
+      "settings": {
+        "tags": [
+          "node-smoke-test"
+        ]
+      },
+      "definition": {
+        "edges": [
+          {
+            "from": "start",
+            "to": "tasks"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "start",
+            "type": "trigger.start",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "config": {}
+          },
+          {
+            "id": "tasks",
+            "type": "tenantpkg.todoist.todoist.tasks@0.1.0:37f633bcfe3fe7e05aaf798855417549d02a2756a3beebe8f5565a7deddf4bc3",
+            "position": {
+              "x": 270,
+              "y": 0
+            },
+            "config": {
+              "operation": "list",
+              "credential": "rustmation:credential:0",
+              "projectId": "{{ $json.project }}",
+              "pageSize": 50
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
