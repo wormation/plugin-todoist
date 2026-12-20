@@ -7,7 +7,7 @@
       "name": "Todoist · list project tasks",
       "credentials": [
         {
-          "type": "plugin:345a2875185d81edd87031e50a520df67747f30e88f06dddc947daa12a8608ec",
+          "type": "plugin:7e233e05904998055950c12f79fe3d9938096edf19656cb5a54354f2c41f524e",
           "name": "Todoist smoke account"
         }
       ],
@@ -35,7 +35,7 @@
           },
           {
             "id": "tasks",
-            "type": "tenantpkg.todoist.todoist.tasks@0.1.0:37f633bcfe3fe7e05aaf798855417549d02a2756a3beebe8f5565a7deddf4bc3",
+            "type": "tenantpkg.todoist.todoist.tasks@0.1.1:5c66f5070af2d82a772bd8dd24bfa2c6d07bfd05326b5e9a285c981a71ad1ce7",
             "position": {
               "x": 270,
               "y": 0

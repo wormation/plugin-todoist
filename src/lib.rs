@@ -42,6 +42,18 @@ impl api::exports::wormation::node::node::Guest for Todoist {
                 "Expected a fresh Todoist invocation".into(),
             ));
         }
+        Self::execute_window(ctx, host::render, host::now_ms, host::http_fetch)
+    }
+}
+api::export_v3!(Todoist with_types_in api);
+
+impl Todoist {
+    fn execute_window(
+        ctx: Context,
+        render_field: impl Fn(&str, &Source) -> Result<String, String>,
+        now_ms: impl Fn() -> Result<i64, String>,
+        mut fetch: impl FnMut(&HttpRequest) -> Result<HttpResponse, String>,
+    ) -> Result<NodeResult, NodeError> {
         let batch = ctx
             .batch
             .ok_or_else(|| NodeError::Config("Expected batch window".into()))?;
@@ -64,7 +76,7 @@ impl api::exports::wormation::node::node::Guest for Todoist {
                 index,
             };
             let render = |name: &str| -> Result<String, String> {
-                let raw = host::render(name, &origin)?;
+                let raw = render_field(name, &origin)?;
                 Ok(
                     match serde_json::from_str(&raw).map_err(|_| "invalid expression result")? {
                         Value::Null => String::new(),
@@ -74,13 +86,13 @@ impl api::exports::wormation::node::node::Guest for Todoist {
                 )
             };
             let generate = || {
-                let seed = json!([ctx.run_id, ctx.node_id, index, host::now_ms()?]);
+                let seed = json!([ctx.run_id, ctx.node_id, index, now_ms()?]);
                 Ok(Uuid::new_v5(
                     &Uuid::NAMESPACE_OID,
                     seed.to_string().as_bytes(),
                 ))
             };
-            match operation.item(render, generate, |req| host::http_fetch(&req)) {
+            match operation.item(render, generate, |req| fetch(&req)) {
                 Ok(value) => rows.push(Outcome::Item(OutputItem {
                     port: "main".into(),
                     item: value.to_string(),
@@ -97,7 +109,6 @@ impl api::exports::wormation::node::node::Guest for Todoist {
         Ok(NodeResult::Output(rows))
     }
 }
-api::export_v3!(Todoist with_types_in api);
 
 enum Operation {
     Create,
@@ -160,9 +171,9 @@ impl Operation {
         {
             return Err("Use the Todoist v1 API base URL".into());
         }
-        match cfg.get("operation").map_or(Some("create"), Value::as_str) {
-            Some("create") => Ok(Self::Create),
-            Some("get") => Ok(Self::Get),
+        let operation = match cfg.get("operation").map_or(Some("create"), Value::as_str) {
+            Some("create") => Self::Create,
+            Some("get") => Self::Get,
             Some("list") => {
                 let number = |key: &str, default: u64| {
                     cfg.get(key)
@@ -173,16 +184,21 @@ impl Operation {
                 if !(1..=50).contains(&limit) || !(1..=10).contains(&pages) {
                     return Err("select 1–50 tasks per page and 1–10 pages".into());
                 }
-                if u64::from(total) * pages > 1024 {
-                    return Err("More than 1024 possible Todoist requests; keep this list native or split the input".into());
-                }
-                Ok(Self::List {
+                Self::List {
                     limit: limit as u32,
                     pages: pages as u32,
-                })
+                }
             }
-            _ => Err("invalid Todoist configuration".into()),
+            _ => return Err("invalid Todoist configuration".into()),
+        };
+        let requests = match operation {
+            Self::List { pages, .. } => pages,
+            _ => 1,
+        };
+        if u64::from(total) * u64::from(requests) > 1024 {
+            return Err("More than 1024 possible Todoist requests; keep this operation native or split the input".into());
         }
+        Ok(operation)
     }
     fn item(
         &self,
